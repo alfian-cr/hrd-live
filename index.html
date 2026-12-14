@@ -50,6 +50,14 @@
       padding: 6px;
       border-radius: 8px;
     }
+    .live-status {
+      margin-top: 6px;
+      font-size: 11px;
+      color: #cbd5e1;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
 
     .stage {
       width: 100%;
@@ -141,15 +149,16 @@
     .controls {
       width: 100%;
       max-width: 520px;
-      background: rgba(15, 12, 28, 0.9);
+      background: rgba(15, 12, 28, 0.92);
       border-radius: 16px;
       padding: 12px;
       border: 1px solid rgba(255,255,255,0.15);
     }
     .controls.hidden { display: none; }
-    .row { display: flex; gap: 8px; margin-bottom: 8px; }
+    .row { display: flex; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
     input, select {
       flex: 1;
+      min-width: 120px;
       padding: 9px 10px;
       border-radius: 10px;
       border: none;
@@ -167,6 +176,7 @@
     }
     button.secondary { background: #334155; color: #fff; }
     button.hype-btn { background: #ff006e; color: #fff; }
+    button.live-on { background: #22c55e; color: #052e16; }
     .toggle-ui {
       position: fixed;
       top: 10px;
@@ -186,6 +196,10 @@
       <span>Diterima: <b id="cAccept">0</b></span>
       <span>Magang: <b id="cIntern">0</b></span>
       <span>Ditolak: <b id="cReject">0</b></span>
+    </div>
+    <div class="live-status">
+      <span id="liveBadge">AUTO LIVE: OFF</span>
+      <span id="queueBadge">Antrean: 0</span>
     </div>
   </div>
 
@@ -209,6 +223,14 @@
 
   <div class="controls" id="controls">
     <div class="row">
+      <input id="execUrl" placeholder="URL Google Apps Script (/exec)" value="https://script.google.com/macros/s/AKfycbwUVFMM0pgp3LN1VORM_0PssW43U0E02q_BdqSqusD1WD0y03qdN8EzFqHHEq1iMDNqvg/exec" />
+    </div>
+    <div class="row">
+      <button id="btnAutoLive" onclick="toggleAutoLive()">Auto LIVE: OFF</button>
+      <button class="secondary" onclick="pollOnce()">Cek Sekarang</button>
+      <button class="secondary" onclick="pushTestComment()">Tes Kirim Komen</button>
+    </div>
+    <div class="row">
       <input id="inName" placeholder="Nama / @akun pelamar" />
       <input id="inReason" placeholder="Komentar / alasan melamar..." />
     </div>
@@ -218,7 +240,7 @@
         <option value="sarkas">Gaya: Sarkas Pedas</option>
         <option value="halus">Gaya: Halus Menjebak</option>
       </select>
-      <button onclick="processCandidate()">Proses</button>
+      <button onclick="processManual()">Proses</button>
       <button class="hype-btn" onclick="triggerHype()">Disco Mode</button>
     </div>
     <div class="row" style="margin-bottom:0;">
@@ -230,6 +252,11 @@
   <script>
     let counts = { accept: 0, intern: 0, reject: 0 };
     let lastText = "";
+    let lastSeenId = Number(localStorage.getItem("hrd_last_seen_id") || 0);
+    let queue = [];
+    let isProcessingQueue = false;
+    let autoTimer = null;
+    let isAutoLive = false;
 
     const rolesAccept = [
       "DITERIMA • PENJAGA PINTU LORONG",
@@ -248,6 +275,10 @@
     ];
 
     function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+    function updateQueueBadge() {
+      document.getElementById("queueBadge").textContent = `Antrean: ${queue.length}`;
+    }
 
     function buildReply(name, reason, style) {
       const r = Math.random();
@@ -279,11 +310,8 @@
       return { status, label, emoji, line };
     }
 
-    function processCandidate() {
-      const name = document.getElementById("inName").value.trim() || "@peserta_live";
-      const reason = document.getElementById("inReason").value.trim() || "Mau kerja tapi males mikir";
+    function applyCandidate(name, reason) {
       const style = document.getElementById("styleSelect").value;
-
       document.getElementById("appName").textContent = name;
       document.getElementById("appReason").textContent = `"${reason}"`;
 
@@ -302,6 +330,127 @@
 
       lastText = res.line;
       speakText(res.line);
+    }
+
+    function processManual() {
+      const name = document.getElementById("inName").value.trim() || "@peserta_live";
+      const reason = document.getElementById("inReason").value.trim() || "Mau kerja tapi males mikir";
+      applyCandidate(name, reason);
+    }
+
+    function enqueueCandidate(name, reason) {
+      queue.push({
+        name: String(name || "@peserta_live").trim(),
+        reason: String(reason || "").trim()
+      });
+      updateQueueBadge();
+      drainQueue();
+    }
+
+    function drainQueue() {
+      if (isProcessingQueue || queue.length === 0) return;
+      isProcessingQueue = true;
+      const item = queue.shift();
+      updateQueueBadge();
+      applyCandidate(item.name, item.reason);
+
+      setTimeout(() => {
+        isProcessingQueue = false;
+        drainQueue();
+      }, 4500);
+    }
+
+    function getExecUrl() {
+      return document.getElementById("execUrl").value.trim();
+    }
+
+    function pollOnce() {
+      const url = getExecUrl();
+      if (!url) {
+        document.getElementById("liveBadge").textContent = "AUTO LIVE: URL KOSONG";
+        return;
+      }
+
+      const cbName = "hrdPollCb_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
+      const script = document.createElement("script");
+      const sep = url.includes("?") ? "&" : "?";
+
+      const cleanup = () => {
+        if (window[cbName]) delete window[cbName];
+        if (script.parentNode) script.parentNode.removeChild(script);
+      };
+
+      window[cbName] = function(data) {
+        cleanup();
+        if (data && data.ok && Array.isArray(data.items)) {
+          let added = 0;
+          data.items.forEach(it => {
+            const itemId = Number(it.id || 0);
+            if (itemId > lastSeenId) {
+              lastSeenId = itemId;
+              localStorage.setItem("hrd_last_seen_id", String(lastSeenId));
+            }
+            if (it.reason) {
+              enqueueCandidate(it.name || "@peserta_live", it.reason);
+              added++;
+            }
+          });
+          document.getElementById("liveBadge").textContent =
+            `AUTO LIVE: ${isAutoLive ? "ON" : "OFF"} (+${added} baru)`;
+        } else {
+          document.getElementById("liveBadge").textContent = "AUTO LIVE: RESPON ANEH";
+        }
+      };
+
+      script.onerror = function() {
+        cleanup();
+        document.getElementById("liveBadge").textContent = "AUTO LIVE: GAGAL TARIK";
+      };
+
+      script.src = `${url}${sep}action=poll&after=${encodeURIComponent(lastSeenId)}&callback=${encodeURIComponent(cbName)}`;
+      document.body.appendChild(script);
+    }
+
+    function toggleAutoLive() {
+      isAutoLive = !isAutoLive;
+      const btn = document.getElementById("btnAutoLive");
+      if (isAutoLive) {
+        btn.textContent = "Auto LIVE: ON";
+        btn.classList.add("live-on");
+        document.getElementById("liveBadge").textContent = "AUTO LIVE: ON";
+        pollOnce();
+        autoTimer = setInterval(pollOnce, 4000);
+      } else {
+        btn.textContent = "Auto LIVE: OFF";
+        btn.classList.remove("live-on");
+        document.getElementById("liveBadge").textContent = "AUTO LIVE: OFF";
+        if (autoTimer) {
+          clearInterval(autoTimer);
+          autoTimer = null;
+        }
+      }
+    }
+
+    function pushTestComment() {
+      const url = getExecUrl();
+      if (!url) return;
+      const name = document.getElementById("inName").value.trim() || "@tes_penonton";
+      const reason = document.getElementById("inReason").value.trim() || "Saya melamar karena wajan meledak pas masak mie";
+      const cbName = "hrdPushCb_" + Date.now();
+      const script = document.createElement("script");
+      const sep = url.includes("?") ? "&" : "?";
+
+      window[cbName] = function() {
+        delete window[cbName];
+        if (script.parentNode) script.parentNode.removeChild(script);
+        pollOnce();
+      };
+      script.onerror = function() {
+        delete window[cbName];
+        if (script.parentNode) script.parentNode.removeChild(script);
+      };
+      script.src = `${url}${sep}action=push&name=${encodeURIComponent(name)}&reason=${encodeURIComponent(reason)}&callback=${encodeURIComponent(cbName)}`;
+      document.body.appendChild(script);
     }
 
     function speakText(text) {
