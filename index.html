@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PT. SERBA BISA - Versi Beda HRD</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #2b1055, #120924 70%);
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px;
+      transition: background 0.35s ease;
+    }
+    body.transparent-bg { background: transparent !important; }
+    body.hype-mode {
+      background: linear-gradient(135deg, #ff007f, #7928ca, #00dfd8, #ff4d4d);
+      background-size: 300% 300%;
+      animation: discoBg 2.5s infinite alternate;
+    }
+    @keyframes discoBg {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 100% 50%; }
+    }
+
+    .topbar {
+      width: 100%;
+      max-width: 520px;
+      background: rgba(15, 12, 28, 0.85);
+      border: 2px solid #ffd166;
+      border-radius: 14px;
+      padding: 10px 14px;
+      text-align: center;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+    }
+    .topbar h1 { margin: 0; font-size: 16px; letter-spacing: 0.5px; color: #ffd166; }
+    .topbar p { margin: 3px 0 8px; font-size: 11px; color: #e2e8f0; }
+    .stats {
+      display: flex;
+      justify-content: space-around;
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(255,255,255,0.08);
+      padding: 6px;
+      border-radius: 8px;
+    }
+
+    .stage {
+      width: 100%;
+      max-width: 520px;
+      background: rgba(20, 16, 38, 0.82);
+      border: 2px solid rgba(255,255,255,0.18);
+      border-radius: 20px;
+      padding: 18px;
+      text-align: center;
+      position: relative;
+      margin: 12px 0;
+    }
+
+    .applicant-box {
+      background: rgba(255, 209, 102, 0.14);
+      border: 1px dashed #ffd166;
+      border-radius: 12px;
+      padding: 10px;
+      margin-bottom: 12px;
+      font-size: 13px;
+    }
+    .applicant-name { font-weight: 800; color: #ffd166; }
+
+    .character-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin: 8px 0 12px;
+    }
+    .avatar {
+      width: 104px;
+      height: 104px;
+      border-radius: 24px;
+      background: linear-gradient(180deg, #ffbe0b, #fb5607);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 52px;
+      border: 3px solid #fff;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.45);
+      transition: transform 0.2s ease;
+    }
+    .avatar.talking { animation: bounceTalk 0.32s infinite alternate; }
+    @keyframes bounceTalk {
+      from { transform: translateY(0) scale(1); }
+      to { transform: translateY(-6px) scale(1.04); }
+    }
+    .role-badge {
+      margin-top: -10px;
+      background: #ff006e;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 2px solid #fff;
+    }
+
+    .speech-bubble {
+      background: #ffffff;
+      color: #111827;
+      border-radius: 16px;
+      padding: 12px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.4;
+      min-height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.25);
+    }
+
+    .verdict {
+      margin-top: 12px;
+      display: inline-block;
+      padding: 6px 16px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 900;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      border: 2px solid currentColor;
+    }
+    .v-accept { color: #22c55e; background: rgba(34,197,94,0.15); }
+    .v-intern { color: #facc15; background: rgba(250,204,21,0.15); }
+    .v-reject { color: #f43f5e; background: rgba(244,63,94,0.15); }
+
+    .controls {
+      width: 100%;
+      max-width: 520px;
+      background: rgba(15, 12, 28, 0.9);
+      border-radius: 16px;
+      padding: 12px;
+      border: 1px solid rgba(255,255,255,0.15);
+    }
+    .controls.hidden { display: none; }
+    .row { display: flex; gap: 8px; margin-bottom: 8px; }
+    input, select {
+      flex: 1;
+      padding: 9px 10px;
+      border-radius: 10px;
+      border: none;
+      font-size: 13px;
+    }
+    button {
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: none;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+      background: #ffd166;
+      color: #111827;
+    }
+    button.secondary { background: #334155; color: #fff; }
+    button.hype-btn { background: #ff006e; color: #fff; }
+    .toggle-ui {
+      position: fixed;
+      top: 10px;
+      right: 10px;
+      z-index: 50;
+      opacity: 0.85;
+    }
+  </style>
+</head>
+<body>
+  <button class="secondary toggle-ui" onclick="toggleControls()">Panel</button>
+
+  <div class="topbar">
+    <h1>PT. SERBA BISA • DIVISI ABSURD</h1>
+    <p>"Misi Kami: Menerima Alasan yang Tidak Masuk Akal"</p>
+    <div class="stats">
+      <span>Diterima: <b id="cAccept">0</b></span>
+      <span>Magang: <b id="cIntern">0</b></span>
+      <span>Ditolak: <b id="cReject">0</b></span>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div class="applicant-box">
+      Pelamar: <span class="applicant-name" id="appName">@calon_karyawan</span><br />
+      Alasan: <span id="appReason">"Saya telat karena dikejar kucing pakai helm."</span>
+    </div>
+
+    <div class="character-wrap">
+      <div class="avatar" id="avatar">👩‍💼</div>
+      <div class="role-badge">BU RATNA • KEPALA DIVISI ABSURD</div>
+    </div>
+
+    <div class="speech-bubble" id="speech">
+      Silakan masuk. Jangan bawa CV, bawa saja nyali dan alasan paling aneh!
+    </div>
+
+    <div class="verdict v-intern" id="verdict">MAGANG • PENJAGA DISPENSER</div>
+  </div>
+
+  <div class="controls" id="controls">
+    <div class="row">
+      <input id="inName" placeholder="Nama / @akun pelamar" />
+      <input id="inReason" placeholder="Komentar / alasan melamar..." />
+    </div>
+    <div class="row">
+      <select id="styleSelect">
+        <option value="ceplas">Gaya: Ceplas-Ceplos</option>
+        <option value="sarkas">Gaya: Sarkas Pedas</option>
+        <option value="halus">Gaya: Halus Menjebak</option>
+      </select>
+      <button onclick="processCandidate()">Proses</button>
+      <button class="hype-btn" onclick="triggerHype()">Disco Mode</button>
+    </div>
+    <div class="row" style="margin-bottom:0;">
+      <button class="secondary" onclick="toggleTransparent()">BG Transparan</button>
+      <button class="secondary" onclick="speakCurrent()">Ulangi Suara (TTS)</button>
+    </div>
+  </div>
+
+  <script>
+    let counts = { accept: 0, intern: 0, reject: 0 };
+    let lastText = "";
+
+    const rolesAccept = [
+      "DITERIMA • PENJAGA PINTU LORONG",
+      "DITERIMA • AHLI ALASAN MENDADAK",
+      "DITERIMA • MENTOR REBAHAN RESMI"
+    ];
+    const rolesIntern = [
+      "MAGANG SUKARELA • PENJAGA DISPENSER",
+      "MAGANG SUKARELA • PENGHITUNG DEBU",
+      "MAGANG SUKARELA • CADANGAN ABSEN"
+    ];
+    const rolesReject = [
+      "DITOLAK HRD • TERLALU WARAS",
+      "DITOLAK HRD • ALASAN KURANG NIAT",
+      "DITOLAK HRD • BELUM SIAP MENTAL"
+    ];
+
+    function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+    function buildReply(name, reason, style) {
+      const r = Math.random();
+      let status = "intern", label = pick(rolesIntern), emoji = "🤨", line = "";
+
+      if (r < 0.35) {
+        status = "accept";
+        label = pick(rolesAccept);
+        emoji = "🤩";
+        if (style === "sarkas") line = `${name}, alasan "${reason}" itu tidak masuk akal. Cocok sekali masuk tim kami!`;
+        else if (style === "halus") line = `Wah ${name}, menarik sekali ya "${reason}"... sepertinya kamu memang ditakdirkan di sini.`;
+        else line = `Mantap ${name}! Karena "${reason}", kamu resmi kami tarik ke divisi!`;
+      } else if (r < 0.7) {
+        status = "intern";
+        label = pick(rolesIntern);
+        emoji = "😏";
+        if (style === "sarkas") line = `${name}, "${reason}" saja? Gaji belum ada, tapi semangat halu kamu boleh dipakai dulu.`;
+        else if (style === "halus") line = `Kita mulai pelan-pelan dulu ya ${name}, sambil latihan menghadapi "${reason}".`;
+        else line = `Sip ${name}, magang dulu ya! Urusan "${reason}" kita evaluasi sambil jalan.`;
+      } else {
+        status = "reject";
+        label = pick(rolesReject);
+        emoji = "😤";
+        if (style === "sarkas") line = `Maaf ${name}, "${reason}" terlalu biasa buat standar ngawur di PT Serba Bisa.`;
+        else if (style === "halus") line = `Sepertinya belum jodoh dulu ya ${name}, "${reason}" masih kurang greget.`;
+        else line = `Waduh ${name}, "${reason}" belum lolos seleksi kali ini. Coba lagi nanti!`;
+      }
+
+      return { status, label, emoji, line };
+    }
+
+    function processCandidate() {
+      const name = document.getElementById("inName").value.trim() || "@peserta_live";
+      const reason = document.getElementById("inReason").value.trim() || "Mau kerja tapi males mikir";
+      const style = document.getElementById("styleSelect").value;
+
+      document.getElementById("appName").textContent = name;
+      document.getElementById("appReason").textContent = `"${reason}"`;
+
+      const res = buildReply(name, reason, style);
+      document.getElementById("avatar").textContent = res.emoji;
+      document.getElementById("speech").textContent = res.line;
+
+      const vEl = document.getElementById("verdict");
+      vEl.textContent = res.label;
+      vEl.className = "verdict " + (res.status === "accept" ? "v-accept" : res.status === "intern" ? "v-intern" : "v-reject");
+
+      counts[res.status]++;
+      document.getElementById("cAccept").textContent = counts.accept;
+      document.getElementById("cIntern").textContent = counts.intern;
+      document.getElementById("cReject").textContent = counts.reject;
+
+      lastText = res.line;
+      speakText(res.line);
+    }
+
+    function speakText(text) {
+      if (!("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = "id-ID";
+      const av = document.getElementById("avatar");
+      av.classList.add("talking");
+      utter.onend = () => av.classList.remove("talking");
+      utter.onerror = () => av.classList.remove("talking");
+      window.speechSynthesis.speak(utter);
+    }
+
+    function speakCurrent() {
+      if (lastText) speakText(lastText);
+    }
+
+    function triggerHype() {
+      document.body.classList.add("hype-mode");
+      document.getElementById("avatar").textContent = "🕺";
+      document.getElementById("speech").textContent = "DISCO TIME! Terima kasih dukungannya, lanjutkan antreannya!";
+      setTimeout(() => {
+        document.body.classList.remove("hype-mode");
+        document.getElementById("avatar").textContent = "👩‍💼";
+      }, 3500);
+    }
+
+    function toggleTransparent() {
+      document.body.classList.toggle("transparent-bg");
+    }
+
+    function toggleControls() {
+      document.getElementById("controls").classList.toggle("hidden");
+    }
+  </script>
+</body>
+</html>
